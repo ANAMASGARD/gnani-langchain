@@ -1,0 +1,76 @@
+{
+  "name": "gnani-langchain",
+  "version": "0.1.0",
+  "description": "Gnani AI integration for LangChain.js",
+  "type": "module",
+  "license": "MIT",
+  "author": "ANAMASGARD",
+  "homepage": "https://github.com/ANAMASGARD/gnani-langchain#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ANAMASGARD/gnani-langchain.git"
+  },
+  "bugs": {
+    "url": "https://github.com/ANAMASGARD/gnani-langchain/issues"
+  },
+  "keywords": [
+    "gnani",
+    "gnani-ai",
+    "langchain",
+    "langchain-js",
+    "langgraph",
+    "speech-to-text",
+    "text-to-speech",
+    "stt",
+    "tts",
+    "typescript",
+    "javascript",
+    "indic-ai"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org"
+  },
+  "peerDependencies": {
+    "@langchain/core": "^1.0.0"
+  },
+  "scripts": {
+    "build": "tsdown",
+    "dev": "tsdown --watch",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "lint:package": "publint",
+    "check:types": "attw --pack .",
+    "check": "npm run typecheck && npm test && npm run build && npm run lint:package && npm run check:types",
+    "prepack": "npm run build"
+  },
+  "devDependencies": {
+    "@arethetypeswrong/cli": "^0.18.5",
+    "@langchain/core": "^1.5.1",
+    "@types/node": "^22.20.7",
+    "publint": "^0.3.25",
+    "tsdown": "^0.23.7",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.0",
+    "vitest": "^5.1.2"
+  },
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.cts",
+  "exports": {
+    ".": {
+      "import": "./dist/index.js",
+      "require": "./dist/index.cjs"
+    },
+    "./package.json": "./package.json"
+  }
+}
