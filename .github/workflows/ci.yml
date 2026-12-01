@@ -26,4 +26,12 @@ jobs:
 
       - run: npm ci
       - run: npm run check
-      - run: npm pack --dry-run
+      - name: Install the tarball in a clean project
+        run: |
+          archive=$(npm pack --silent --pack-destination "$RUNNER_TEMP" | tail -1)
+          consumer=$(mktemp -d "$RUNNER_TEMP/gnani-install-XXXXXXXX")
+          cd "$consumer"
+          npm init --yes
+          npm install --legacy-peer-deps "$RUNNER_TEMP/$archive"
+          node --input-type=module -e 'import { GnaniSTT, GnaniTTS } from "gnani-langchain"; new GnaniSTT(); new GnaniTTS();'
+          node -e 'const { GnaniBatchSTT } = require("gnani-langchain"); new GnaniBatchSTT();'

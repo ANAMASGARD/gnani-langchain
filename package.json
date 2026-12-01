@@ -1,7 +1,7 @@
 {
   "name": "gnani-langchain",
   "version": "0.1.0",
-  "description": "Gnani AI integration for LangChain.js",
+  "description": "Gnani Prisma speech-to-text and Timbre text-to-speech for LangChain.js agents, with realtime streaming and batch transcription.",
   "type": "module",
   "license": "MIT",
   "author": "ANAMASGARD",
@@ -28,7 +28,7 @@
     "indic-ai"
   ],
   "engines": {
-    "node": ">=22"
+    "node": ">=22.12.0"
   },
   "files": [
     "dist",
@@ -51,26 +51,37 @@
     "lint:package": "publint",
     "check:types": "attw --pack .",
     "check": "npm run typecheck && npm test && npm run build && npm run lint:package && npm run check:types",
-    "prepack": "npm run build"
+    "prepack": "npm run build",
+    "test:live": "node --env-file-if-exists=.env --test tests/live.mjs",
+    "test:browser": "node --env-file-if-exists=.env --test tests/browser-live.mjs"
   },
   "devDependencies": {
     "@arethetypeswrong/cli": "^0.18.5",
-    "@langchain/core": "^1.5.1",
     "@types/node": "^22.20.7",
+    "langchain": "^1.6.9",
+    "playwright-core": "^1.65.1",
     "publint": "^0.3.25",
     "tsdown": "^0.23.7",
     "typescript": "^7.0.2",
     "vite": "^8.4.0",
-    "vitest": "^5.1.2"
+    "vitest": "^5.1.2",
+    "ws": "^8.23.1"
   },
   "main": "./dist/index.cjs",
-  "module": "./dist/index.js",
+  "module": "./dist/index.mjs",
   "types": "./dist/index.d.cts",
   "exports": {
     ".": {
-      "import": "./dist/index.js",
+      "import": "./dist/index.mjs",
       "require": "./dist/index.cjs"
     },
     "./package.json": "./package.json"
-  }
+  },
+  "dependencies": {
+    "@ai-sdk/provider-utils": "^5.0.87",
+    "@langchain/core": "^1.0.0",
+    "gnani-ai": "^0.2.2",
+    "zod": "^4.6.7"
+  },
+  "sideEffects": false
 }

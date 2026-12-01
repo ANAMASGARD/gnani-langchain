@@ -3,7 +3,7 @@ import { defineConfig } from "tsdown";
 export default defineConfig({
   entry: ["src/index.ts"],
   format: ["esm", "cjs"],
-  platform: "neutral",
+  platform: "node",
   target: "es2022",
   dts: true,
   clean: true,
