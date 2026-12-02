@@ -1,126 +1,135 @@
 ![Gnani AI × LangChain](https://raw.githubusercontent.com/ANAMASGARD/gnani-langchain/main/assets/gnani-langchain-banner.png)
 
-# Gnani AI for LangChain.js
+# Gnani Speech for LangChain.js
 
-Use Gnani Prisma to transcribe a caller and Gnani Timbre to speak a LangChain agent’s reply. This community-maintained package supports JavaScript and TypeScript on Node.js 22.12 or later, with ESM and CommonJS entry points.
+`gnani-langchain` provides JavaScript and TypeScript Runnables for Gnani Prisma speech-to-text and Timbre text-to-speech. Transcribe a recording in English or one of nine Indian languages, or connect both Runnables to a LangChain agent that listens and speaks.
 
-## Install
+[npm](https://www.npmjs.com/package/gnani-langchain) · [Gnani Speech API reference](https://docs.gnani.ai/api/introduction/introduction) · [Examples](https://github.com/ANAMASGARD/gnani-langchain/tree/main/examples) · [Python integration](https://github.com/ANAMASGARD/langchain-gnani#readme)
+
+## Installation
+
+Requires Node.js 22.12 or later. The package includes TypeScript declarations and supports ESM and CommonJS. Create a speech API key in the Gnani console and set it in your server environment. [Gnani console](https://app.gnani.ai/voice)
 
 ```sh
-npm i gnani-langchain
+npm install gnani-langchain
+export GNANI_API_KEY="your-gnani-api-key"
 ```
 
-Set `GNANI_API_KEY` on your server. The package installs a compatible LangChain Core 1.x runtime. [Gnani API keys](https://app.gnani.ai/voice)
+## Quickstart
 
-## Your first spoken reply
-
-Save this as `reply.mjs` alongside a short `question.wav` recording and run `node --env-file=.env reply.mjs`.
+Save this as `quickstart.mjs` and run `node quickstart.mjs`. Timbre creates a playable `question.wav`, then Prisma transcribes it and prints the question. The example only needs your Gnani key.
 
 ```js
 import { writeFile } from "node:fs/promises";
 import { GnaniSTT, GnaniTTS } from "gnani-langchain";
 
-const stt = new GnaniSTT({ model: "prisma-v3.0", options: { language_code: "indic-auto" } });
-const tts = new GnaniTTS({ model: "timbre-v3.0", voice: "Shivani" });
-const text = await stt.invoke("question.wav");
-console.log(text);
-await writeFile("reply.wav", await tts.invoke(text));
+const tts = new GnaniTTS({ model: "timbre-v3.0", voice: "Shivani", language: "en-IN" });
+const stt = new GnaniSTT({ model: "prisma-v3.0" });
+
+await writeFile("question.wav", await tts.invoke("What is the status of order forty two?"));
+const question = await stt.invoke("question.wav");
+console.log(question);
 ```
 
-`GnaniSTT` accepts a local path, a `File`, a `Blob`, a `Buffer`, a `Uint8Array` or an `ArrayBuffer`. Use `stt.transcribe(audio)` for the text, request ID, detected language, timings and truncation flag. `GnaniTTS.invoke(text)` returns complete audio bytes. Both are LangChain Runnables supporting `.pipe()`, `.batch()`, callbacks and `AbortSignal`. Use `{ maxConcurrency: 1 }` with Runnable batches on a single-slot account.
+To transcribe an existing recording, pass its path to `stt.invoke()`. For audio in memory, pass a `File`, `Blob`, `Buffer`, `Uint8Array` or `ArrayBuffer`. Use `stt.transcribe()` when you also need the request ID, detected language or processing time.
 
-| Speech API | v2.5 | v3.0 | JavaScript entry point |
-| --- | --- | --- | --- |
-| Prisma REST | Known language, word boosting | Language detection, mixed speech, context hints | `stt.invoke(audio)` for recordings up to 30 seconds |
-| Prisma realtime | Language selection and session updates | Automatic language detection and context | `stt.streamTranscripts(pcm)` or `stt.realtime()` |
-| Prisma batch | Long recordings and diarization | Long recordings, language detection and diarization | `new GnaniBatchSTT().invoke({ files })` or `{ urls }` |
-| Timbre REST | Model-specific voices and speeds | Multilingual voices and inline audio tags | `tts.invoke(text)` |
-| Timbre SSE | Incremental audio | Incremental audio | `await tts.stream(text)` |
-| Timbre WebSocket | Live audio chunks | Live audio chunks | `tts.realtime(text)` |
+## Speech interfaces
 
-Prisma defaults to v2.5 and English. With v3.0 it defaults to automatic language detection. Timbre defaults to v2.5 with Pranav, or Shivani when you select v3.0. Set `language`, `voice`, `speed`, `outputFormat` or `audioConfig` on the synthesizer. Use `options` for Prisma API fields such as `language_code`, `format`, `keyterms` and `topic`. [Prisma models](https://docs.gnani.ai/api/STT/models/overview) · [Timbre voices](https://docs.gnani.ai/api/TTS/available-voices)
+| Task | JavaScript API | Result |
+| --- | --- | --- |
+| Transcribe a recording up to 30 seconds | `stt.invoke(audio)` | Transcript string |
+| Transcribe live audio over WebSocket | `stt.streamTranscripts(pcm)` | Completed utterances as strings |
+| Transcribe long recordings or several files | `GnaniBatchSTT` with `.invoke({ files })` or `.invoke({ urls })` | Job ID, status and per-file results |
+| Synthesize a complete recording | `tts.invoke(text)` | `Uint8Array`, WAV by default |
+| Stream synthesis over server-sent events | `await tts.stream(text)` | Readable stream of audio chunks |
+| Stream synthesis over WebSocket | `tts.realtime(text)` | Async iterator of audio chunks for one phrase |
 
-## Stream a live conversation
+Both Prisma and Timbre support v2.5 and v3.0. Prisma defaults to v2.5 with `en-IN`. Selecting v3.0 enables automatic language detection by default. Use its `options` object for mixed-language output, language selection or hints such as names and topics. Timbre defaults to v2.5 with the Pranav voice. On v3.0 the default voice is Shivani. [Prisma model guide](https://docs.gnani.ai/api/STT/models/overview) · [Timbre voice catalog](https://docs.gnani.ai/api/TTS/available-voices)
 
-Prisma accepts mono signed 16-bit little-endian PCM. Pipe a 16 kHz microphone into the following script. The iterator commits the last utterance when the input closes. For explicit turn control, `await stt.realtime({ sampleRate: 16000 })` exposes `sendAudio`, `commit`, `updateSettings`, `events` and `close`. [Prisma realtime guide](https://docs.gnani.ai/api/STT/stt-websocket)
+## Use speech with a LangChain agent
+
+Append this to the quickstart to save an agent’s answer as `reply.wav`. Install `langchain` and your chat provider’s integration, set `VOICE_CHAT_MODEL` to its `provider:model` identifier, and configure the provider’s credentials. For example, the OpenAI integration uses `@langchain/openai` and `OPENAI_API_KEY`.
+
+```js
+import { createAgent } from "langchain";
+
+const agent = createAgent({
+  model: process.env.VOICE_CHAT_MODEL,
+  systemPrompt: "Answer briefly in the caller's language.",
+});
+const { messages } = await agent.invoke({
+  messages: [{ role: "user", content: question }],
+});
+await writeFile("reply.wav", await tts.invoke(messages.at(-1).text));
+```
+
+The file-to-file example adds an order lookup tool. To let an agent choose when to transcribe or synthesize, build its tools with `createGnaniTranscribeTool()` and `createGnaniTextToSpeechTool()`. Supply callbacks that retrieve and store your application’s recordings. [Order lookup agent](https://github.com/ANAMASGARD/gnani-langchain/blob/main/examples/voice-agent.mjs) · [Speech tools](https://github.com/ANAMASGARD/gnani-langchain/blob/main/src/tools.ts)
+
+## Realtime audio
+
+Pipe a live stream of mono, signed 16-bit little-endian PCM at 16 kHz into this script. Prisma yields each completed utterance and commits the last one when input closes.
 
 ```js
 import { Readable } from "node:stream";
 import { GnaniSTT } from "gnani-langchain";
 
 const stt = new GnaniSTT({ model: "prisma-v3.0" });
-for await (const text of stt.streamTranscripts(Readable.toWeb(process.stdin), { sampleRate: 16000 })) {
+const microphone = Readable.toWeb(process.stdin);
+for await (const text of stt.streamTranscripts(microphone, { sampleRate: 16000 })) {
   console.log(text);
 }
 ```
 
-For playback, both Timbre streaming methods return raw PCM when the configured output format is WAV or PCM. Other supported formats include MP3, Ogg Opus, A-law and μ-law. When a chat model supplies text tokens, `model.pipe(new StringOutputParser()).pipe(tts)` starts speaking at phrase boundaries. Use `invoke` to write a complete WAV file. [Timbre SSE](https://docs.gnani.ai/api/TTS/tts-sse) · [Timbre WebSocket](https://docs.gnani.ai/api/TTS/tts-websocket)
+For explicit turn control, `await stt.realtime()` opens a session with `sendAudio()`, `commit()` and an event stream. On the output side, streaming with the default WAV configuration delivers raw PCM samples for playback. To start speaking while a chat model is still generating text, compose `chatModel.pipe(new StringOutputParser()).pipe(tts)` and stream the chain. [Prisma realtime guide](https://docs.gnani.ai/api/STT/stt-websocket) · [Timbre streaming guide](https://docs.gnani.ai/api/TTS/tts-sse)
 
-```js
-import { createWriteStream } from "node:fs";
-import { pipeline } from "node:stream/promises";
-import { GnaniTTS } from "gnani-langchain";
+## Batch transcription
 
-const tts = new GnaniTTS({ model: "timbre-v3.0", audioConfig: { sample_rate: 16000 } });
-await pipeline(await tts.stream("Your order is ready."), createWriteStream("reply.s16le"));
-await pipeline(tts.realtime("नमस्ते।"), createWriteStream("greeting.s16le"));
-```
-
-## Transcribe long recordings
-
-Pass an HTTPS download URL or an array of named `File` objects. Results include each file’s status, transcript, segments and any provider-reported error. For a large recording already in storage, give Gnani a public or time-limited HTTPS GET URL. [Batch API and limits](https://docs.gnani.ai/api/STTBatch/Introduction)
+LangChain’s `stt.batch()` sends a separate REST request for each short recording. Use `GnaniBatchSTT` to submit longer recordings as one background job. The example enables speaker diarization and reads `RECORDING_URL` from the environment. Set it to a public or time-limited HTTPS download URL for your audio.
 
 ```js
 import { GnaniBatchSTT } from "gnani-langchain";
 
-const batch = new GnaniBatchSTT({ model: "prisma-v3.0", options: { with_diarization: true } });
-const result = await batch.invoke({ urls: [process.env.RECORDING_URL] }, { timeout: 600_000 });
-for (const file of result.files) console.log(file.name, file.transcript?.full_transcript ?? file.error);
+const url = process.env.RECORDING_URL;
+if (!url) throw new Error("Set RECORDING_URL to the audio download URL.");
+
+const batch = new GnaniBatchSTT({
+  model: "prisma-v3.0",
+  options: { with_diarization: true },
+});
+const result = await batch.invoke({ urls: [url] });
+for (const file of result.files) {
+  console.log(file.name, file.transcript?.full_transcript ?? file.error ?? file.status);
+}
 ```
 
-For resumable jobs, call `batch.createJob({ files })` or `batch.createLocalJob(path)`, persist the returned `job_id`, then call `batch.jobs.start(job_id)`. A new client can call `batch.collect(job_id)` to wait and fetch all result pages. `batch.jobs` also exposes status, list and cancellation operations.
+For resumable jobs, call `batch.createJob({ urls })`, save its `job_id`, and start it with `batch.jobs.start(job_id)`. Call `batch.collect(job_id)` from any process to wait and retrieve all results.
 
-Gnani’s separate presigned **upload** route has returned HTTP 404 before issuing an upload URL. HTTPS **download** URLs work for large recordings. For local files above 10 MiB, the Node helper can split PCM WAVs when the upload route returns that 404. Other large local formats may require FFmpeg on your PATH. [Upload API](https://docs.gnani.ai/api/STTBatch/Create_Job) · [Gnani issue #8](https://github.com/Gnani-AI-Mintlify/gnani-vachana/issues/8)
+For files larger than 10 MiB, use an HTTPS download URL. If the recording is on disk and Gnani’s presigned upload endpoint returns HTTP 404, `batch.createLocalJob(path)` can split a PCM WAV for upload. [Batch guide and limits](https://docs.gnani.ai/api/STTBatch/Introduction) · [Upload issue and test results](https://github.com/Gnani-AI-Mintlify/gnani-vachana/issues/8#issuecomment-7319538127)
 
-## Use speech tools in an agent
+## Run the browser example locally
 
-Supply your own audio storage so the agent works with recording IDs. The transcription tool returns text to the model and metadata in the tool message artifact. The synthesis tool returns the saved recording’s ID. Install `langchain` and the package for your chosen chat model when using `createAgent`. [LangChain agent tools](https://docs.langchain.com/oss/javascript/langchain/tools)
-
-```js
-import { randomUUID } from "node:crypto";
-import { readFile } from "node:fs/promises";
-import { createAgent } from "langchain";
-import { createGnaniTranscribeTool, createGnaniTextToSpeechTool } from "gnani-langchain";
-
-const clips = new Map([["question", await readFile("question.wav")]]);
-const hear = createGnaniTranscribeTool({ resolveAudio(id) {
-  if (!clips.has(id)) throw new Error("Unknown recording");
-  return clips.get(id);
-} });
-const speak = createGnaniTextToSpeechTool({ storeAudio(bytes) {
-  const id = randomUUID();
-  clips.set(id, bytes);
-  return id;
-} });
-const agent = createAgent({ model: process.env.VOICE_CHAT_MODEL, tools: [hear, speak] });
-await agent.invoke({ messages: [{ role: "user", content: "Transcribe recording question and speak your answer." }] });
-```
-
-The repository includes a file-to-file voice agent and an interruptible browser microphone demo. From a checkout, run `npm ci && npm run build`, then configure `GNANI_API_KEY`, `VOICE_CHAT_MODEL` and your chat provider’s key in `.env`. For example, `VOICE_CHAT_MODEL=openai:gpt-4.1-mini` uses `@langchain/openai` and `OPENAI_API_KEY`. Install your chat provider package first.
+The browser example streams microphone audio and lets the caller interrupt a spoken reply. To run it on your machine, clone this repository and create `.env` from `.env.example`. The commands below use the OpenAI integration. Set `GNANI_API_KEY`, `OPENAI_API_KEY` and `VOICE_CHAT_MODEL` (for example, `openai:gpt-4.1-mini`) in that file. [Browser example source](https://github.com/ANAMASGARD/gnani-langchain/tree/main/examples/browser)
 
 ```sh
-node --env-file=.env examples/voice-agent.mjs question.wav reply.wav
+npm ci
+npm install --no-save @langchain/openai
+npm run build
 node --env-file=.env examples/browser/server.mjs
 ```
 
-Open the [local browser demo](http://127.0.0.1:8000), start a conversation and ask about order 42. Speaking again interrupts playback.
+The server prints the address you can open in a browser on the same machine.
 
-## Local verification
+## Development
 
-Use Node.js 24 and run `npm ci` and `npm run check` for type checking, offline tests, both module builds and package validation. Run `npm run test:live` after building to exercise the billable Gnani REST, SSE, WebSocket and batch APIs with both model versions. The live suite checks recognized words, audible samples and the final segment of a three-minute batch recording.
+Use Node.js 24 for type checking, unit tests, builds and package validation.
 
-`GNANI_CHROME=/path/to/chrome npm run test:browser` exercises the microphone worklet, live Gnani recognition and synthesis, playback and interruption. The agent tests use a scripted chat model so speech verification requires only a Gnani key.
+```sh
+npm ci
+npm run check
+```
+
+After building, run `npm run test:live` to exercise both model versions over REST, streaming and batch with your Gnani account. [Live test suite](https://github.com/ANAMASGARD/gnani-langchain/blob/main/tests/live.mjs)
 
 ## License
 
-MIT
+This community-maintained integration is available under the [MIT License](https://github.com/ANAMASGARD/gnani-langchain/blob/main/LICENSE).
